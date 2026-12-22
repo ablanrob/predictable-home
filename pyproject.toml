@@ -1,0 +1,17 @@
+[project]
+name = "predictable-home"
+version = "0.1.0"
+description = "A tiny home platform showing why paths need workflows, built with Temporal"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = ["temporalio==1.38.0"]
+
+[dependency-groups]
+dev = ["pytest==8.4.2", "pytest-asyncio==1.2.0"]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+pythonpath = ["."]
