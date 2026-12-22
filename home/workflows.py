@@ -34,6 +34,7 @@ class AwayPath:
         self._back_early = False
         self._proposals = 0
         self._used_default = False
+        self._problems: list[str] = []
 
     @workflow.run
     async def run(self, request: AwayRequest) -> AwayResult:
@@ -59,7 +60,14 @@ class AwayPath:
             for action in self._plan:
                 await self._apply(request.home_id, action)
                 applied.append(action)
-        except ActivityError:
+            # Every step said it worked. Look at the house before believing it.
+            self._enter("verify")
+            self._problems = await workflow.execute_activity(
+                activities.verify_home, request.home_id, **STEP
+            )
+        except ActivityError as err:
+            self._problems = [f"a step failed: {err.cause}"]
+        if self._problems:
             self._enter("undo")
             for action in reversed(applied):
                 await self._apply(request.home_id, Action(action.device, before[action.device]))
@@ -105,7 +113,9 @@ class AwayPath:
         self._stages.append(stage)
 
     def _finish(self, outcome: str) -> AwayResult:
-        return AwayResult(outcome, self._proposals, self._used_default, self._stages)
+        return AwayResult(
+            outcome, self._proposals, self._used_default, self._stages, self._problems
+        )
 
     @workflow.update
     async def decide(self, approve: bool) -> str:

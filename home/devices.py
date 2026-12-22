@@ -58,5 +58,7 @@ def apply(home_id: str, action: Action, rng: random.Random | None = None) -> Non
         raise DeviceBroken(action.device)
     if (rng or random).random() < FLAKINESS:
         raise DeviceOffline(action.device)
+    if state.get("stuck") == action.device:
+        return  # the worst kind of failure: it says yes and does nothing
     state[action.device] = action.value
     write(home_id, state)

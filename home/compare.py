@@ -5,6 +5,7 @@
 
 import argparse
 import asyncio
+import logging
 import random
 import uuid
 
@@ -12,17 +13,13 @@ from temporalio.testing import WorkflowEnvironment
 
 from home import devices, freestyle
 from home.models import AwayRequest
-from home.rules import REQUIRED
+from home.rules import check_home
 from home.worker import TASK_QUEUE, make_worker
 from home.workflows import AwayPath
 
 
 def is_safe(state: dict[str, str]) -> bool:
-    return (
-        all(state[device] == value for device, value in REQUIRED.items())
-        and state["fridge"] == "on"
-        and 7 <= int(state["heating"]) <= 16
-    )
+    return not check_home(state)
 
 
 def checked_the_plan_it_used(steps: list[str]) -> bool:
@@ -38,7 +35,7 @@ async def on_the_path(client, home_id: str) -> tuple[list[str], bool]:
     while (await path.query(AwayPath.status))["stage"] != "approval":
         await asyncio.sleep(0.05)
     await path.execute_update(AwayPath.decide, True)
-    while (await path.query(AwayPath.status))["stage"] == "secure_home":
+    while (await path.query(AwayPath.status))["stage"] in ("secure_home", "verify"):
         await asyncio.sleep(0.05)
     state = devices.read(home_id)  # the house while everyone is out
     await path.signal(AwayPath.back_early)
@@ -46,6 +43,9 @@ async def on_the_path(client, home_id: str) -> tuple[list[str], bool]:
 
 
 async def main() -> None:
+    # Devices fail on purpose here, and each retry would log a full traceback.
+    logging.getLogger("temporalio").setLevel(logging.ERROR)
+
     parser = argparse.ArgumentParser()
     parser.add_argument("--runs", type=int, default=50)
     runs = parser.parse_args().runs

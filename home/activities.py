@@ -31,6 +31,11 @@ def check_plan(actions: list[Action]) -> GateResult:
 
 
 @activity.defn
+def verify_home(home_id: str) -> list[str]:
+    return rules.check_home(devices.read(home_id))
+
+
+@activity.defn
 def default_plan() -> list[Action]:
     return rules.DEFAULT_PLAN
 
@@ -43,4 +48,4 @@ def apply_action(order: ApplyInput) -> None:
         raise ApplicationError(str(err), type=type(err).__name__, non_retryable=True) from err
 
 
-ALL = [read_home, propose_plan, check_plan, default_plan, apply_action]
+ALL = [read_home, propose_plan, check_plan, default_plan, apply_action, verify_home]

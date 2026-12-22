@@ -20,12 +20,18 @@ flowchart LR
     fallback --> approve
     approve -- no, or no answer --> stop([Nothing changed])
     approve -- yes --> secure[Secure the home]
+    secure --> verify[Look at the house again]
     secure -- device broken --> undo[Undo] --> back([Rolled back])
-    secure --> away[Wait, for days] --> welcome[Restore comfort] --> done([Completed])
+    verify -- not safe --> undo
+    verify -- safe --> away[Wait, for days] --> welcome[Restore comfort] --> done([Completed])
 ```
 
 The hexagon is the only step where the same input can give a different answer.
 Everything else is ordinary code.
+
+The rules are used twice: on the plan before anything moves, and on the house before
+the trip starts. The first check stops a bad idea. The second stops a good idea that
+didn't happen.
 
 | Part of a path | Here | File |
 | --- | --- | --- |
@@ -63,6 +69,10 @@ agent is not asked twice.
 
 **Break something.** While the trip waits for approval, set `"water": "broken"` in
 `.home/my-home.json`, then approve. The steps already taken are undone.
+
+**Make a device lie.** Same moment, same file, but add `"stuck": "water"` instead. The
+valve now accepts every command and never closes. Every step succeeds, and the path
+still refuses to call the house safe.
 
 **Remove the path.** `home/freestyle.py` does the same job with the same agent,
 rules and devices, but there the agent chooses the next step. Compare them:

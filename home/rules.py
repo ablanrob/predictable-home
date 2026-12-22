@@ -32,7 +32,20 @@ def is_valid_value(action: Action) -> bool:
     return action.value in ALLOWED_VALUES.get(action.device, set())
 
 
+def _unsafe(values: dict[str, str]) -> list[str]:
+    """What is wrong with these values in an empty house."""
+    problems = []
+    heating = values.get("heating", "")
+    if not heating.isdecimal() or not 7 <= int(heating) <= 16:
+        problems.append("heating must be between 7 and 16")
+    for device, value in REQUIRED.items():
+        if values.get(device) != value:
+            problems.append(f"{device} must be {value}")
+    return problems
+
+
 def check(actions: list[Action]) -> GateResult:
+    """Is this plan acceptable? Asked before anything moves."""
     problems: list[str] = []
     planned: dict[str, str] = {}
 
@@ -45,12 +58,15 @@ def check(actions: list[Action]) -> GateResult:
 
     if "fridge" in planned:
         problems.append("the fridge is off limits")
-    heating = planned.get("heating", "")
-    if heating.isdecimal() and not 7 <= int(heating) <= 16:
-        problems.append("heating must stay between 7 and 16 while away")
-    for device, value in REQUIRED.items():
-        if planned.get(device) != value:
-            problems.append(f"{device} must be {value}")
+    problems += _unsafe(planned)
 
     ordered = sorted(actions, key=lambda a: ORDER.index(a.device) if a.device in ORDER else len(ORDER))
     return GateResult(problems=problems, actions=ordered)
+
+
+def check_home(state: dict[str, str]) -> list[str]:
+    """Is this house safe to leave? Asked of the house itself, not of the plan."""
+    problems = _unsafe(state)
+    if state.get("fridge") != "on":
+        problems.append("fridge must be on")
+    return problems

@@ -109,6 +109,20 @@ async def test_broken_device_undoes_the_rest(client, model):
     assert devices.read(home_id) == broken
 
 
+async def test_device_that_only_says_it_worked_is_caught(client, model):
+    async with make_worker(client):
+        home_id, path = await start(client)
+        await reach(path, "approval")
+        stuck = {**devices.INITIAL_STATE, "stuck": "water"}
+        devices.write(home_id, stuck)
+        await path.execute_update(AwayPath.decide, True)
+        result = await path.result()
+    assert result.outcome == "rolled_back"
+    assert result.problems == ["water must be closed"]
+    assert "away" not in result.stages  # nobody left a house that wasn't safe
+    assert devices.read(home_id) == stuck
+
+
 async def test_cannot_approve_twice(client, model):
     async with make_worker(client):
         _, path = await start(client, seconds_per_night=60)

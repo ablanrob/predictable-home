@@ -48,3 +48,4 @@ class AwayResult:
     proposals: int
     used_default_plan: bool
     stages: list[str] = field(default_factory=list)
+    problems: list[str] = field(default_factory=list)  # why it was rolled back
