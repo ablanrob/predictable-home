@@ -94,3 +94,8 @@ The first run downloads a Temporal development server.
 
 It is a teaching example. It has no login, no real devices, and approval is open to
 anyone who can reach the server.
+
+## License
+
+[MIT-0](LICENSE): use, copy and change it freely, no attribution needed. It comes with
+no warranty and is meant for learning, not for running a real home.
